@@ -1,0 +1,215 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flash Eclair</title>
+  <style>
+    :root {
+      --bg: #04070d;
+      --text: #e9eefb;
+      --muted: #a4b0c8;
+      --panel: rgba(5, 10, 20, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 15%, #0f214a, var(--bg));
+      color: var(--text);
+      font-family: "Segoe UI", Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #warningScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      background: #02050b;
+      padding: 24px;
+    }
+
+    .warning-card {
+      width: min(680px, 100%);
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .warning-card h1 {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      margin-bottom: 12px;
+    }
+
+    .warning-card p {
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .warning-card button {
+      background: #f6fbff;
+      color: #05070f;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      display: none;
+    }
+
+    #lightningCanvas,
+    #flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #flash {
+      background: #fff;
+      opacity: 0;
+      transition: opacity 70ms linear;
+      z-index: 15;
+    }
+
+    .ui {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      background: rgba(5, 10, 20, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 18px;
+      width: 100%;
+      text-align: center;
+      color: var(--muted);
+      z-index: 20;
+      font-size: clamp(0.9rem, 2.2vw, 1rem);
+      padding: 0 16px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <section id="warningScreen" aria-live="polite">
+    <div class="warning-card">
+      <h1>Attention: effets lumineux intenses</h1>
+      <p>
+        Cette page contient des flashs tres forts et des eclairs qui peuvent declencher des crises chez les
+        personnes photosensibles (epilepsie).
+      </p>
+      <button id="startBtn" type="button">Je comprends, entrer</button>
+    </div>
+  </section>
+
+  <main id="scene">
+    <div id="flash"></div>
+    <canvas id="lightningCanvas"></canvas>
+    <div class="ui">Clics: <span id="clickCount">0</span></div>
+    <p class="hint">Appuie/clic sur l ecran pour declencher le flash.</p>
+  </main>
+
+  <script>
+    const warningScreen = document.getElementById("warningScreen");
+    const startBtn = document.getElementById("startBtn");
+    const scene = document.getElementById("scene");
+    const flash = document.getElementById("flash");
+    const canvas = document.getElementById("lightningCanvas");
+    const ctx = canvas.getContext("2d");
+    const clickCount = document.getElementById("clickCount");
+
+    let totalClicks = 0;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    function triggerFlash() {
+      flash.style.opacity = "1";
+      setTimeout(() => {
+        flash.style.opacity = "0";
+      }, 90);
+    }
+
+    function drawLightning(targetX, targetY) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const startX = Math.random() * canvas.width;
+      let x = startX;
+      let y = 0;
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.strokeStyle = "rgba(255,255,255,0.95)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#ffffff";
+      ctx.shadowBlur = 18;
+
+      while (y < targetY) {
+        const towardTarget = (targetX - x) * 0.16;
+        x += towardTarget + (Math.random() - 0.5) * 52;
+        y += Math.random() * 26 + 14;
+        if (targetY - y < 28) {
+          x = targetX;
+          y = targetY;
+        }
+        ctx.lineTo(x, y);
+      }
+
+      ctx.stroke();
+
+      setTimeout(() => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }, 140);
+    }
+
+    function onInteraction(clientX, clientY) {
+      totalClicks += 1;
+      clickCount.textContent = String(totalClicks);
+      triggerFlash();
+      drawLightning(clientX, clientY);
+    }
+
+    startBtn.addEventListener("click", () => {
+      warningScreen.style.display = "none";
+      scene.style.display = "block";
+      resizeCanvas();
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+
+    window.addEventListener("pointerdown", (event) => {
+      if (scene.style.display !== "block") {
+        return;
+      }
+      onInteraction(event.clientX, event.clientY);
+    });
+  </script>
+</body>
+</html>
